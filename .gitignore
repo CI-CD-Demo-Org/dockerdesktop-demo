@@ -1,0 +1,10 @@
+# Local instructor / draft files excluded from student template
+Tutorial.txt
+docker-desktop-demo.md
+*.docx
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+*.tmp

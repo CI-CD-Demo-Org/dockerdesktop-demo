@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: class-web
+  namespace: k8s-class-demo
+  labels:
+    app: class-web
+  annotations:
+    kubernetes.io/change-cause: "Upgrade release to v2.0 (Green Banner)"
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: class-web
+  template:
+    metadata:
+      labels:
+        app: class-web
+        version: v2
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          envFrom:
+            - configMapRef:
+                name: web-config-v2
+          env:
+            - name: RELEASE_TAG
+              value: "v2.0"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              cat <<EOF > /usr/share/nginx/html/index.html
+              <!DOCTYPE html>
+              <html lang="en">
+              <head>
+                <meta charset="UTF-8">
+                <title>K8s Class Demo - ${APP_VERSION}</title>
+                <style>
+                  body { font-family: Segoe UI, Arial, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+                  header { background: ${BANNER_COLOR}; color: white; padding: 28px; text-align: center; }
+                  main { max-width: 680px; margin: 32px auto; background: white; padding: 24px 32px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+                  .row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #e2e8f0; }
+                  .label { font-weight: 600; color: #475569; }
+                  code { background: #f1f5f9; padding: 4px 8px; border-radius: 6px; font-size: 0.95rem; }
+                </style>
+              </head>
+              <body>
+                <header>
+                  <h1>Kubernetes Classroom Demo</h1>
+                  <p>${APP_MESSAGE}</p>
+                </header>
+                <main>
+                  <div class="row"><span class="label">App Version</span><code>${APP_VERSION}</code></div>
+                  <div class="row"><span class="label">Pod Name</span><code>${POD_NAME}</code></div>
+                  <div class="row"><span class="label">Pod IP</span><code>${POD_IP}</code></div>
+                  <div class="row"><span class="label">Node Name</span><code>${NODE_NAME}</code></div>
+                </main>
+              </body>
+              </html>
+              EOF
+              printf "Pod=%s | Version=%s | PodIP=%s | Node=%s\n" "${POD_NAME}" "${APP_VERSION}" "${POD_IP}" "${NODE_NAME}" > /usr/share/nginx/html/info.txt
+              echo "ok" > /usr/share/nginx/html/healthz
+              exec nginx -g "daemon off;"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "32Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 80
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10

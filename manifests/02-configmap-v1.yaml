@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config-v1
+  namespace: k8s-class-demo
+data:
+  APP_VERSION: "v1.0"
+  BANNER_COLOR: "#2563eb"
+  APP_MESSAGE: "Welcome to the Kubernetes Live Class Demo (Version 1)"

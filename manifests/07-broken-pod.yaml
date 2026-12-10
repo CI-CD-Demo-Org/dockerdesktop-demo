@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: broken-pod
+  namespace: k8s-class-demo
+  labels:
+    app: broken-demo
+spec:
+  containers:
+    - name: bad-container
+      image: nginx:this-tag-does-not-exist
+      ports:
+        - containerPort: 80

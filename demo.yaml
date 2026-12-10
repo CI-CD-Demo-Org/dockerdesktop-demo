@@ -1,0 +1,48 @@
+# ==============================================================================
+# RESOURCE 1: DEPLOYMENT
+# Declares the desired state for our web application (number of Pods & container image).
+# A Deployment creates and manages a ReplicaSet, which in turn manages the Pods.
+# ==============================================================================
+apiVersion: apps/v1             # Kubernetes API group/version for Deployments
+kind: Deployment                # Type of Kubernetes object to create
+metadata:
+  name: demo-web                # Unique name of this Deployment within the namespace
+  labels:                       # Key-value tags used to organize and query resources
+    app: demo-web
+spec:
+  replicas: 2                   # Desired state: always keep 2 identical Pods running
+  selector:                     # Tells the Deployment WHICH Pods it owns and monitors
+    matchLabels:
+      app: demo-web             # Must match the labels defined under template.metadata.labels
+  template:                     # Blueprint used to create each new Pod
+    metadata:
+      labels:                   # Labels attached to every Pod created from this template
+        app: demo-web           # Matched by both the Deployment selector and Service selector
+    spec:
+      containers:               # List of containers running inside each Pod
+        - name: nginx           # Friendly name for the container inside the Pod
+          image: nginx:alpine   # Lightweight NGINX web server image from Docker Hub
+          ports:
+            - containerPort: 80 # Informational port that NGINX listens on inside the container
+
+# --- separates multiple Kubernetes manifests in a single YAML file
+---
+
+# ==============================================================================
+# RESOURCE 2: SERVICE (default type: ClusterIP)
+# Provides a stable virtual IP address and DNS name in front of ephemeral Pods.
+# Even when Pods are deleted/recreated with new IPs, traffic to the Service keeps working.
+# ==============================================================================
+apiVersion: v1                  # Core Kubernetes API version for Services
+kind: Service                   # Type of Kubernetes object to create
+metadata:
+  name: demo-web                # Service name (also becomes internal DNS: demo-web.default.svc)
+  labels:
+    app: demo-web
+spec:
+  # type: ClusterIP             # Default type: reachable inside the cluster (or via kubectl port-forward)
+  selector:                     # Routes traffic to all Ready Pods carrying this label
+    app: demo-web
+  ports:
+    - port: 80                  # Port exposed by the Service itself
+      targetPort: 80            # Port inside the Pod's container where traffic is forwarded
